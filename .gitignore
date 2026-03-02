@@ -1,0 +1,66 @@
+# ─── Node.js ─────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+.npm
+
+# ─── Build outputs ───────────────────────────────────────
+dist/
+dist-ssr/
+build/
+*.local
+
+# ─── Environment & secrets ───────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── SSL certificates & keys ─────────────────────────────
+certs/
+*.crt
+*.key
+*.pem
+
+# ─── Docker volumes / local data ─────────────────────────
+data/
+exports/
+reports/
+
+# ─── Sequelize CLI secrets ───────────────────────────────
+GP-API/etc/secrets/config.json
+GP-API/etc/secrets/firebase.json
+
+# ─── Tests output ────────────────────────────────────────
+coverage/
+*.test.result
+
+# ─── OS files ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Editor ──────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.history
+.qodo/
+
+# ─── Temp / one-off scripts ──────────────────────────────
+api_test.sh
+diag.sh
+*.result.txt
+
+# ─── Package manager lock files ──────────────────────────
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

@@ -1,0 +1,16 @@
+# Dockerfile.minio-init
+
+FROM alpine:latest
+# Image Alpine nhẹ
+
+# Cài curl + tải MinIO Client (mc)
+RUN apk add --no-cache curl bash coreutils && \
+    curl -O https://dl.min.io/client/mc/release/linux-amd64/mc && \
+    chmod +x mc && mv mc /usr/local/bin/
+
+# Copy script khởi tạo
+COPY init-minio.sh /init-minio.sh
+RUN chmod +x /init-minio.sh
+
+ENTRYPOINT ["/init-minio.sh"]
+# Chạy script khi container start

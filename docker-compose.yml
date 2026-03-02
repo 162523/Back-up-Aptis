@@ -1,0 +1,110 @@
+# docker-compose.yml
+
+services:
+  # ─── PostgreSQL Database ─────────────────────────────────
+  postgres_db:
+    image: postgres:17-alpine          # Image PostgreSQL 17 bản nhẹ (Alpine)
+    container_name: greenprep_database
+    restart: always                     # Tự khởi động lại nếu crash
+    env_file:
+      - .env                            # Đọc biến POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    ports:
+      - 5432:5432                        # Mở port 5432 ra máy host
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # Persist dữ liệu database
+
+  # ─── pgAdmin4 (Database Management UI) ─────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: greenprep_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@greenprep.com
+      PGADMIN_DEFAULT_PASSWORD: greenprep@2025
+    ports:
+      - 5050:80                        # pgAdmin Web UI → http://localhost:5050
+    depends_on:
+      - postgres_db
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin  # Persist servers & settings
+
+  # ─── MinIO Object Storage ────────────────────────
+  minio.local:
+    image: minio/minio
+    restart: always
+    container_name: minio
+    ports:
+      - 9000:9000                        # MinIO S3 API
+      - 9001:9001                        # MinIO Console (Web UI)
+    env_file:
+      - .env                            # Đọc MINIO_ROOT_USER, MINIO_ROOT_PASSWORD
+    volumes:
+      - ./certs:/root/.minio/certs:ro    # Mount SSL certs (read-only)
+      - ./data:/data                     # Persist dữ liệu object storage
+    command: server /data --console-address ":9001"
+
+  # ─── MinIO Init (chạy 1 lần để tạo user) ────────────────
+  minio-init:
+    build:
+      context: .                         # Build từ Dockerfile.minio-init
+      dockerfile: Dockerfile.minio-init
+    container_name: minio-init
+    env_file:
+      - .env
+    depends_on:
+      - minio.local                      # Chờ MinIO khởi động trước
+
+  # ─── GP-API (Backend Node.js) ────────────────────────────
+  server:
+    build: ./GP-API                      # Build từ GP-API/Dockerfile
+    container_name: greenprep_api
+    ports:
+      - 3010:3010                        # API port
+    restart: always
+    env_file:
+      - .env
+    depends_on:
+      - postgres_db                      # Chờ DB
+      - minio.local                      # Chờ MinIO
+      - minio-init                       # Chờ MinIO init xong
+    volumes:
+      - ./certs/private.key:/app/ssl/key.pem:ro
+      - ./certs/public.crt:/app/ssl/cert.pem:ro
+
+  # ─── GP-Admin (Web Teacher) ──────────────────────────────
+  web_teacher:
+    build:
+      context: ./GP-Admin
+      args:
+        - VITE_BASE_URL=$VITE_BASE_URL   # Truyền biến vào build Vite
+    container_name: web_teacher
+    ports:
+      - 3000:3000                        # HTTPS port (Nginx SSL)
+    restart: always
+    environment:
+      - VITE_BASE_URL
+    depends_on:
+      - server                           # Chờ API sẵn sàng
+    volumes:
+      - ./certs:/etc/nginx/certs:ro      # Mount SSL certs cho Nginx
+
+  # ─── GP-Student (Web Student) ────────────────────────────
+  web_student:
+    build:
+      context: ./GP-Student
+      args:
+        - VITE_BASE_URL=$VITE_BASE_URL
+    container_name: web_student
+    ports:
+      - 3001:3001                        # HTTPS port (Nginx SSL)
+    restart: always
+    environment:
+      - VITE_BASE_URL
+    depends_on:
+      - server
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+
+volumes:
+  postgres_data: {}                      # Named volume cho PostgreSQL
+  pgadmin_data: {}                       # Named volume cho pgAdmin4

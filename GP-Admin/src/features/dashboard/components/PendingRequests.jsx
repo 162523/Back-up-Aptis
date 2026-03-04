@@ -27,9 +27,9 @@ export const PendingRequests = ({ count }) => {
     }
   };
 
-  const handleApprove = async (requestId) => {
+  const handleApprove = async (sessionId, requestId) => {
     try {
-      const success = await approveSessionRequest(requestId);
+      const success = await approveSessionRequest(sessionId, requestId);
       if (success) {
         message.success("Request approved successfully");
         loadRequests(); // Reload the list
@@ -42,9 +42,9 @@ export const PendingRequests = ({ count }) => {
     }
   };
 
-  const handleReject = async (requestId) => {
+  const handleReject = async (sessionId, requestId) => {
     try {
-      const success = await rejectSessionRequest(requestId);
+      const success = await rejectSessionRequest(sessionId, requestId);
       if (success) {
         message.success("Request rejected successfully");
         loadRequests(); // Reload the list
@@ -71,20 +71,20 @@ export const PendingRequests = ({ count }) => {
               type="text"
               icon={<CheckOutlined />}
               className="text-green-500 hover:text-green-600"
-              onClick={() => handleApprove(item.id)}
+              onClick={() => handleApprove(item.SessionID, item.ID)}
             />,
             <Button
               type="text"
               icon={<CloseOutlined />}
               className="text-red-500 hover:text-red-600"
-              onClick={() => handleReject(item.id)}
+              onClick={() => handleReject(item.SessionID, item.ID)}
             />,
           ]}
         >
           <List.Item.Meta
             avatar={<Avatar icon={<UserOutlined />} />}
-            title={item.studentName}
-            description={`Session: ${item.sessionName}`}
+            title={item.User ? `${item.User.firstName} ${item.User.lastName}` : 'Unknown'}
+            description={`Session: ${item.Session?.sessionName || 'Unknown'}`}
           />
         </List.Item>
       )}

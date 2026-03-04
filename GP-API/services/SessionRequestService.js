@@ -3,6 +3,21 @@ const { SESSION_REQUEST_STATUS } = require("../helpers/constants");
 const { Session, SessionRequest, SessionParticipant } = require("../models");
 const { addParticipant } = require("./SessionParticipantService");
 
+async function getAllPendingSessionRequests() {
+  try {
+    const sessionRequests = await SessionRequest.findAll({
+      where: { status: SESSION_REQUEST_STATUS.PENDING },
+      include: ["User", "Session"],
+    });
+    return {
+      status: 200,
+      data: sessionRequests,
+    };
+  } catch (error) {
+    throw new Error(`Error getting all pending session requests: ${error.message}`);
+  }
+}
+
 /**
  *
  * @param {import('express').Request} req
@@ -82,7 +97,10 @@ async function getSessionRequestByStudentId(req) {
     }
     return {
       status: 200,
-      data: sessionRequest,
+      data: {
+        sessionRequest,
+        sessionParticipant: null,
+      },
     };
   } catch (error) {
     throw new Error(`Error getting session request: ${error.message}`);
@@ -128,7 +146,7 @@ async function createSessionRequest(req) {
       return {
         status: 201,
         message: "Session request created successfully",
-        data: [pendingRequest],
+        data: pendingRequest,
       };
     }
 
@@ -247,7 +265,12 @@ async function approveAllSessionRequest(req) {
     const approvalPromises = sessionRequests.map(async (request) => {
       request.status = SESSION_REQUEST_STATUS.APPROVED;
       await request.save();
-      await addParticipant(sessionId, request.UserID);
+      const existedParticipant = await SessionParticipant.findOne({
+        where: { UserID: request.UserID, SessionID: sessionId },
+      });
+      if (!existedParticipant) {
+        await addParticipant(sessionId, request.UserID);
+      }
       return request;
     });
 
@@ -330,6 +353,7 @@ async function rejectAllSessionRequest(req) {
 }
 
 module.exports = {
+  getAllPendingSessionRequests,
   getAllSessionRequests,
   getSessionRequestByStudentId,
   createSessionRequest,

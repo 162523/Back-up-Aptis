@@ -3,7 +3,7 @@ const PartService = require('../services/PartService');
 const createPart = async (req, res) => {
   try {
     const parts = await PartService.createPart(req);
-    return res.status(parts.status).json(result);
+    return res.status(parts.status).json(parts);
   } catch (error) {
     console.error('Error creating part:', error.message);
     return res.status(500).json({ message: 'Internal server error' });

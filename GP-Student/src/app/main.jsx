@@ -10,8 +10,9 @@ import store from './providers/store'
 const queryClient = new QueryClient()
 
 const hasCurrentSkill = localStorage.getItem('current_skill') !== null
+const isWaitingPage = window.location.pathname.startsWith('/waiting-for-approval')
 
-if (!hasCurrentSkill && window.location.pathname !== '/') {
+if (!hasCurrentSkill && window.location.pathname !== '/' && !isWaitingPage) {
   window.location.href = '/'
 }
 

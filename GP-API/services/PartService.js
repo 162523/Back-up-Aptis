@@ -28,7 +28,11 @@ async function resolveSkill({ skillId, skillName }) {
 
 async function createPart(req) {
   try {
-    const { content, subContent, sequence, skillId, skillName } = req.body;
+    // Accept both PascalCase (Swagger schema) and camelCase field names
+    const content    = req.body.Content    ?? req.body.content;
+    const subContent = req.body.SubContent ?? req.body.subContent;
+    const sequence   = req.body.Sequence   ?? req.body.sequence;
+    const { skillId, skillName } = req.body;
 
     if (!content) {
       return { status: 400, message: 'Content is required' };

@@ -107,7 +107,7 @@ async function createClass(req) {
     });
 
     return {
-      status: 200,
+      status: 201,
       message: 'Class created successfully',
       data: newClass,
     };

@@ -28,7 +28,8 @@ const WaitingForApproval = () => {
       return
     }
 
-    const { sessionRequest, sessionParticipant, status } = data?.data || {}
+    const { sessionRequest, sessionParticipant } = data?.data || {}
+    const status = sessionRequest?.status
 
     if (status === 'rejected') {
       localStorage.removeItem('key')
@@ -38,44 +39,51 @@ const WaitingForApproval = () => {
     }
 
     // Handle approved status
-    if (sessionRequest?.status === 'approved' && sessionParticipant) {
+    if (status === 'approved' && sessionParticipant) {
       handleApprovedRequest(sessionParticipant)
     }
   }, [data, isLoading, isError, error, navigate])
 
   const handleApprovedRequest = participant => {
-    const {
-      ID,
-      SessionID,
-      UserID: studentId,
-      Session: { examSet: topicId, sessionName }
-    } = participant
+    try {
+      const { ID, SessionID, UserID: studentId, Session } = participant
 
-    // Store session data
-    const sessionData = {
-      sessionName,
-      sessionParticipantId: ID,
-      sessionId: SessionID,
-      studentId,
-      topicId
-    }
-    localStorage.setItem('globalData', JSON.stringify(sessionData))
-    message.success('Your request has been approved')
-
-    const key = JSON.parse(localStorage.getItem('key') || '{}')
-    const isContinuingSession = sessionData.sessionId === key.sessionId && sessionData.studentId === key.userIdFromRes
-
-    if (!isContinuingSession) {
-      localStorage.removeItem('current_skill')
-      const urlParams = {
-        userIdFromRes: userId,
-        sessionId,
-        requestId
+      if (!Session) {
+        message.error('Session data is missing. Please try refreshing the page.')
+        return
       }
-      localStorage.setItem('key', JSON.stringify(urlParams))
-    }
 
-    navigateToCorrectPage()
+      const { examSet: topicId, sessionName } = Session
+
+      // Store session data
+      const sessionData = {
+        sessionName,
+        sessionParticipantId: ID,
+        sessionId: SessionID,
+        studentId,
+        topicId
+      }
+      localStorage.setItem('globalData', JSON.stringify(sessionData))
+      message.success('Your request has been approved')
+
+      const key = JSON.parse(localStorage.getItem('key') || '{}')
+      const isContinuingSession = sessionData.sessionId === key.sessionId && sessionData.studentId === key.userIdFromRes
+
+      if (!isContinuingSession) {
+        localStorage.removeItem('current_skill')
+        const urlParams = {
+          userIdFromRes: userId,
+          sessionId,
+          requestId
+        }
+        localStorage.setItem('key', JSON.stringify(urlParams))
+      }
+
+      navigateToCorrectPage()
+    } catch (err) {
+      console.error('Error handling approved request:', err)
+      message.error('Something went wrong. Please try refreshing the page.')
+    }
   }
 
   const navigateToCorrectPage = () => {

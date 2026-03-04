@@ -321,6 +321,10 @@ const PrivateRoute = [
         element: <WaitingForApproval />,
       },
       {
+        path: '/waiting-for-approval/:userId/:sessionId/:requestId',
+        element: <WaitingForApproval />,
+      },
+      {
         path: 'complete-test',
         element: <SubmissionPage />,
       },

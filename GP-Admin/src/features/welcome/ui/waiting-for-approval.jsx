@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 const { Content } = Layout
 const { Title, Text } = Typography
+
 const useMockStudentSessionRequest = (topicId) => {
   const mockSessionResponse = {
     data: {
@@ -38,7 +39,14 @@ const WaitingForApproval = () => {
   const navigate = useNavigate()
   const { userId, sessionId, requestId, topicId } = useParams()
 
-  const { data, isLoading, isError, error } = useMockStudentSessionRequest(topicId)
+  // Use real API when coming from session-key join flow (3 params),
+  // otherwise use mock for exam preview flow (topicId only).
+  const isSessionKeyFlow = !!(userId && sessionId && requestId)
+
+  const realData = useGetStudentSessionRequest({ sessionId, userId, requestId, enabled: isSessionKeyFlow })
+  const mockData = useMockStudentSessionRequest(topicId)
+
+  const { data, isLoading, isError, error } = isSessionKeyFlow ? realData : mockData
 
   useEffect(() => {
     if (isError && error) {

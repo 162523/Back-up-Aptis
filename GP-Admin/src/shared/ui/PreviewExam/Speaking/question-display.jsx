@@ -1,5 +1,6 @@
 const QuestionDisplay = ({ data }) => {
-  const imageUrl = data?.Questions[0]?.ImageKeys;
+  const rawImageKeys = data?.Questions[0]?.ImageKeys;
+  const imageUrl = Array.isArray(rawImageKeys) ? rawImageKeys[0] : rawImageKeys;
   const isPart4 = data.Content?.toLowerCase().startsWith("part 4");
   return (
     <div className="flex w-full bg-white gap-6 items-center">

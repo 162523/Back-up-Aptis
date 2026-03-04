@@ -55,7 +55,18 @@ const buildObjectKey = (folder, originalFileName) => {
 const uploadAudioToMinIO = async (filename) => {
   try {
     const objectKey = buildObjectKey('audio', filename);
-    const uploadUrl = await minioClient.presignedPutObject(BUCKET, objectKey);
+    let uploadUrl = await minioClient.presignedPutObject(BUCKET, objectKey);
+
+    // The presigned URL is generated with the internal Docker hostname (e.g. minio.local).
+    // Replace it with the externally accessible origin from MINIO_URL_BASE so the browser can reach it.
+    try {
+      const externalOrigin = new URL(MINIO_URL_BASE).origin; // e.g. https://127.0.0.1:9000
+      const internalOrigin = `https://${MINIO_HOST}:${MINIO_PORT}`;
+      uploadUrl = uploadUrl.replace(internalOrigin, externalOrigin);
+    } catch (_) {
+      // If URL parsing fails, leave uploadUrl as-is
+    }
+
     const fileUrl = `${MINIO_URL_BASE}/${objectKey}`;
 
     return {

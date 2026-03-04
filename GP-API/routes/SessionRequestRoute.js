@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const {
+  getAllPendingSessionRequests,
   getAllSessionRequests,
   getSessionRequestByStudentId,
   createSessionRequest,
@@ -109,6 +110,20 @@ const {
  *         description: Server error
  */
 router.post("/", createSessionRequest);
+
+/**
+ * @swagger
+ * /session-requests/all:
+ *   get:
+ *     summary: Get all pending session requests across all sessions
+ *     tags: [SessionRequests]
+ *     responses:
+ *       200:
+ *         description: List of all pending session requests
+ *       500:
+ *         description: Server error
+ */
+router.get("/all", getAllPendingSessionRequests);
 
 /**
  * @swagger

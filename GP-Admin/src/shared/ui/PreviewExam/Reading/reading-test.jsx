@@ -413,6 +413,15 @@ const ReadingTest = ({ dataExam }) => {
 
               {currentPart.Questions?.map((q, indiex) => (
                 <div key={indiex}>
+                  {q.ImageKeys && (
+                    <div className="mb-6 flex justify-center">
+                      <img
+                        src={Array.isArray(q.ImageKeys) ? q.ImageKeys[0] : q.ImageKeys}
+                        alt={`Question ${q.Sequence}`}
+                        className="max-h-[400px] w-auto max-w-full rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
                   {shouldShowContent(q) && (
                     <div className="prose prose-lg mb-8 whitespace-pre-wrap text-base text-gray-800">
                       {currentPartIndex === 3

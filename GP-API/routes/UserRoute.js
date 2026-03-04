@@ -152,7 +152,7 @@ const storage = multer.memoryStorage();
  *       500:
  *         description: Internal server error
  */
-router.get("/teachers", getAllUsersByRoleTeacher);
+router.get("/teachers", authorize(), getAllUsersByRoleTeacher);
 
 /**
  * @swagger

@@ -17,6 +17,15 @@ const GrammarVocabPreview = ({ dataExam }) => {
               key={questionIndex}
               className="mt-6 bg-gray border border-slate-200 border-solid p-4 rounded-xl shadow-lg"
             >
+              {question.ImageKeys && (
+                <div className="mb-4 flex justify-center">
+                  <img
+                    src={Array.isArray(question.ImageKeys) ? question.ImageKeys[0] : question.ImageKeys}
+                    alt={`Question ${question.Sequence}`}
+                    className="max-h-[400px] w-auto max-w-full rounded-lg object-contain"
+                  />
+                </div>
+              )}
               <div className="rounded-xl bg-[#003087] px-4 py-1 text-base font-semibold text-white my-6 w-fit">
                 Questions {question.Sequence}
               </div>
@@ -31,7 +40,7 @@ const GrammarVocabPreview = ({ dataExam }) => {
                 }
                 questionNumber={question.Sequence}
               />
-              
+
             </div>
           ))}
         </div>

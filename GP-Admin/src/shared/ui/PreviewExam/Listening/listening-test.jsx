@@ -183,6 +183,15 @@ const ListeningTest = ({ dataExam }) => {
                   <Title level={5} className="mb-6 text-lg">
                     {question.Content}
                   </Title>
+                  {question.ImageKeys && (
+                    <div className="mb-4 flex justify-center">
+                      <img
+                        src={Array.isArray(question.ImageKeys) ? question.ImageKeys[0] : question.ImageKeys}
+                        alt={`Question ${question.Sequence}`}
+                        className="max-h-[400px] w-auto max-w-full rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
                   <PlayStopButton
                     audioUrl={question.AudioKeys}
                     questionId={question.ID}
@@ -219,6 +228,15 @@ const ListeningTest = ({ dataExam }) => {
                   <Title level={5} className="mb-6 text-lg">
                     {question.Content}
                   </Title>
+                  {question.ImageKeys && (
+                    <div className="mb-4 flex justify-center">
+                      <img
+                        src={Array.isArray(question.ImageKeys) ? question.ImageKeys[0] : question.ImageKeys}
+                        alt={`Question ${question.Sequence}`}
+                        className="max-h-[400px] w-auto max-w-full rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
                   <PlayStopButton
                     audioUrl={question.AudioKeys}
                     questionId={question.ID}

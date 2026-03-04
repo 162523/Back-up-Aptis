@@ -17,9 +17,11 @@ export const useJoinSession = () => {
   })
 }
 export const useGetStudentSessionRequest = ({ sessionId, userId, requestId }) => {
+  const enabled = !!(sessionId && userId && requestId)
   return useQuery({
     queryKey: ['student-session-request', sessionId, userId, requestId],
     queryFn: () => getStudentSessionRequest({ sessionId, userId, requestId }),
-    refetchInterval: 3000
+    refetchInterval: enabled ? 3000 : false,
+    enabled
   })
 }

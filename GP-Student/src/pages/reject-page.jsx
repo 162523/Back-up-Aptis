@@ -17,7 +17,7 @@ const DesktopRejectRequestPage = () => {
   useEffect(() => {
     const data = localStorage.getItem('status')
     if (!data) {
-      navigate('/ ', { replace: true })
+      navigate('/', { replace: true })
     }
   }, [])
 

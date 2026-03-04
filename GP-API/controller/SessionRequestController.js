@@ -1,5 +1,14 @@
 const SessionRequestService = require("../services/SessionRequestService");
 
+async function getAllPendingSessionRequests(req, res) {
+  try {
+    const result = await SessionRequestService.getAllPendingSessionRequests();
+    return res.status(result.status).json(result);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
 async function createSessionRequest(req, res) {
   try {
     const newSessionRequest = await SessionRequestService.createSessionRequest(
@@ -81,6 +90,7 @@ async function rejectAllSessionRequest(req, res) {
 }
 
 module.exports = {
+  getAllPendingSessionRequests,
   getAllSessionRequests,
   getSessionRequestByStudentId,
   createSessionRequest,

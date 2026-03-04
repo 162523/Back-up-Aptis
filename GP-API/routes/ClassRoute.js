@@ -59,7 +59,7 @@ const {
  *       500:
  *         description: Internal server error
  */
-router.get("/", getAllClasses);
+router.get("/", authorize(), getAllClasses);
 
 /**
  * @swagger

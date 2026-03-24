@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
-import { Input, Button, Upload, Form, Card } from 'antd';
+import React, { useState } from "react";
+import { Input, Button, Upload, Form, Card, message } from "antd";
 import {
   PlusOutlined,
   DeleteOutlined,
   CloudUploadOutlined,
-} from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+} from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 
-import axiosInstance from '@shared/config/axios';
-import { useCreateQuestion } from '../../../../features/questions/hooks';
+import axiosInstance from "@shared/config/axios";
+import { useCreateQuestion } from "../../../../features/questions/hooks";
 
-import { createSpeakingSchema } from '../../schemas/createQuestionSchema';
-import { yupSync } from '@shared/lib/utils';
+import {
+  createSpeakingSchema,
+  ALLOWED_CHARACTERS_REGEX,
+} from "../../schemas/createQuestionSchema";
+import { yupSync } from "@shared/lib/utils";
 
 const CreateSpeaking = () => {
   const navigate = useNavigate();
@@ -28,7 +31,7 @@ const CreateSpeaking = () => {
 
   /** Validate file type + size */
   const beforeUpload = (file) => {
-    const valid = file.type === 'image/jpeg' || file.type === 'image/png';
+    const valid = file.type === "image/jpeg" || file.type === "image/png";
     if (!valid) return Upload.LIST_IGNORE;
 
     if (file.size / 1024 / 1024 >= 10) return Upload.LIST_IGNORE;
@@ -38,19 +41,19 @@ const CreateSpeaking = () => {
   /** Upload logic */
   const uploadProps = (partKey) => ({
     maxCount: 1,
-    listType: 'picture-card',
+    listType: "picture-card",
     beforeUpload,
 
     onChange(info) {
       // Khi user vừa chọn file → thêm vào fileList để hiển thị loading
-      if (info.file.status === 'uploading') {
+      if (info.file.status === "uploading") {
         setFileLists((prev) => ({
           ...prev,
           [partKey]: [
             {
               uid: info.file.uid,
               name: info.file.name,
-              status: 'uploading',
+              status: "uploading",
               percent: 0,
             },
           ],
@@ -60,9 +63,9 @@ const CreateSpeaking = () => {
 
     customRequest: async ({ file, onSuccess, onError, onProgress }) => {
       try {
-        const { data } = await axiosInstance.post('/presigned-url/upload-url', {
+        const { data } = await axiosInstance.post("/presigned-url/upload-url", {
           fileName: file.name,
-          type: 'images',
+          type: "images",
         });
 
         const { uploadUrl, fileUrl } = data;
@@ -76,7 +79,7 @@ const CreateSpeaking = () => {
           setFileLists((prev) => ({
             ...prev,
             [partKey]: prev[partKey].map((f) =>
-              f.uid === file.uid ? { ...f, status: 'uploading', percent } : f
+              f.uid === file.uid ? { ...f, status: "uploading", percent } : f,
             ),
           }));
 
@@ -91,7 +94,7 @@ const CreateSpeaking = () => {
                 {
                   uid: file.uid,
                   name: file.name,
-                  status: 'done',
+                  status: "done",
                   url: fileUrl,
                 },
               ],
@@ -101,9 +104,9 @@ const CreateSpeaking = () => {
 
             form.setFieldsValue({
               parts: {
-                ...form.getFieldValue('parts'),
+                ...form.getFieldValue("parts"),
                 [partKey]: {
-                  ...form.getFieldValue(['parts', partKey]),
+                  ...form.getFieldValue(["parts", partKey]),
                   image: fileUrl,
                 },
               },
@@ -111,16 +114,16 @@ const CreateSpeaking = () => {
 
             onSuccess({ fileUrl });
           } else {
-            onError(new Error('Upload failed'));
+            onError(new Error("Upload failed"));
           }
         };
 
         xhr.onerror = function () {
-          onError(new Error('Upload error'));
+          onError(new Error("Upload error"));
         };
 
-        xhr.open('PUT', uploadUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type);
+        xhr.open("PUT", uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", file.type);
         xhr.send(file);
       } catch (err) {
         onError(err);
@@ -132,9 +135,9 @@ const CreateSpeaking = () => {
       setFileLists((prev) => ({ ...prev, [partKey]: [] }));
       form.setFieldsValue({
         parts: {
-          ...form.getFieldValue('parts'),
+          ...form.getFieldValue("parts"),
           [partKey]: {
-            ...form.getFieldValue(['parts', partKey]),
+            ...form.getFieldValue(["parts", partKey]),
             image: null,
           },
         },
@@ -156,8 +159,9 @@ const CreateSpeaking = () => {
       const values = await form.validateFields();
 
       const payload = {
-        SkillName: 'SPEAKING',
+        SkillName: "SPEAKING",
         SectionName: values.sectionName,
+        Description: values.description || null,
         parts: {
           part1: { ...values.parts.part1, image: images.part1, sequence: 1 },
           part2: { ...values.parts.part2, image: images.part2, sequence: 2 },
@@ -167,42 +171,64 @@ const CreateSpeaking = () => {
       };
 
       createSpeaking(payload, {
-        onSuccess: () => navigate(-1),
+        onSuccess: () => {
+          message.success("Speaking questions created successfully!");
+          navigate(-1);
+        },
+        onError: (error) => {
+          message.error(
+            error?.response?.data?.message ||
+              "Failed to create speaking questions. Please try again.",
+          );
+          // Do NOT reset form - preserve user input
+        },
       });
     } catch (err) {
       console.error(err);
+      // Validation failed - do not reset form
     }
   };
 
   /** Render mỗi Instruction */
   const renderPart = (key, title) => {
-    const isRequiredImage = key !== 'part1';
+    const isRequiredImage = key !== "part1";
 
     return (
-      <Card title={title} className='mb-6 border rounded-lg shadow-sm'>
+      <Card title={title} className="mb-6 border rounded-lg shadow-sm">
         {/* Part Name */}
         <Form.Item
-          label='Part Name'
-          name={['parts', key, 'name']}
-          rules={[yupSync(createSpeakingSchema, ['parts', key, 'name'])]}
-          validateTrigger={['onChange', 'onBlur']}
+          label="Part Name"
+          name={["parts", key, "name"]}
+          rules={[
+            { required: true, message: "Part name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
+          validateTrigger={["onChange", "onBlur"]}
           required
         >
-          <Input placeholder='Enter part name' />
+          <Input placeholder="Enter part name" maxLength={255} />
         </Form.Item>
 
         {/* UPLOAD FIELD WITH VALIDATION */}
         <Form.Item
           required={isRequiredImage}
-          label='Picture'
-          name={['parts', key, 'image']}
+          label="Picture"
+          name={["parts", key, "image"]}
           rules={[
             ({ getFieldValue }) => ({
               validator(_, value) {
                 if (!isRequiredImage) return Promise.resolve();
                 if (value) return Promise.resolve();
                 return Promise.reject(
-                  'Picture is required for this instruction'
+                  "Picture is required for this instruction",
                 );
               },
             }),
@@ -210,8 +236,8 @@ const CreateSpeaking = () => {
         >
           <Upload {...uploadProps(key)}>
             {fileLists[key].length === 0 ||
-            fileLists[key][0].status === 'done' ? (
-              <div style={{ textAlign: 'center' }}>
+            fileLists[key][0].status === "done" ? (
+              <div style={{ textAlign: "center" }}>
                 <CloudUploadOutlined style={{ fontSize: 40 }} />
                 <div>Upload</div>
               </div>
@@ -220,37 +246,40 @@ const CreateSpeaking = () => {
         </Form.Item>
 
         {/* QUESTIONS */}
-        <Form.List name={['parts', key, 'questions']}>
+        <Form.List name={["parts", key, "questions"]}>
           {(fields, { add, remove }) => (
             <>
               {fields.map((field) => (
-                <div key={field.key} className='flex gap-3 mb-4'>
-                  <div className='w-8 h-8 bg-blue-900 text-white flex items-center justify-center rounded-full'>
+                <div key={field.key} className="flex gap-3 mb-4">
+                  <div className="w-8 h-8 bg-blue-900 text-white flex items-center justify-center rounded-full">
                     {field.name + 1}
                   </div>
 
                   <Form.Item
                     {...field}
-                    className='w-full'
-                    name={[field.name, 'value']}
+                    className="w-full"
+                    name={[field.name, "value"]}
                     rules={[
-                      yupSync(createSpeakingSchema, [
-                        'parts',
-                        key,
-                        'questions',
-                        field.name,
-                        'value',
-                      ]),
+                      { required: true, message: "Question is required" },
+                      {
+                        max: 255,
+                        message: "Maximum 255 characters allowed",
+                      },
+                      {
+                        pattern: ALLOWED_CHARACTERS_REGEX,
+                        message:
+                          "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+                      },
                     ]}
-                    validateTrigger={['onChange', 'onBlur']}
+                    validateTrigger={["onChange", "onBlur"]}
                   >
-                    <Input placeholder='Enter question' />
+                    <Input placeholder="Enter question" maxLength={255} />
                   </Form.Item>
 
                   {field.name >= 3 && (
                     <Button
-                      type='text'
-                      icon={<DeleteOutlined className='text-red-500' />}
+                      type="text"
+                      icon={<DeleteOutlined className="text-red-500" />}
                       onClick={() => remove(field.name)}
                     />
                   )}
@@ -259,9 +288,9 @@ const CreateSpeaking = () => {
 
               <Button
                 icon={<PlusOutlined />}
-                onClick={() => add({ value: '' })}
-                type='dashed'
-                className='border-blue-900 text-blue-900'
+                onClick={() => add({ value: "" })}
+                type="dashed"
+                className="border-blue-900 text-blue-900"
               >
                 Add More Question
               </Button>
@@ -275,39 +304,74 @@ const CreateSpeaking = () => {
   return (
     <Form
       form={form}
-      layout='vertical'
+      layout="vertical"
       onFinish={handleSubmit}
       initialValues={{
+        description: "",
         parts: {
-          part1: { questions: [{ value: '' }, { value: '' }, { value: '' }] },
-          part2: { questions: [{ value: '' }, { value: '' }, { value: '' }] },
-          part3: { questions: [{ value: '' }, { value: '' }, { value: '' }] },
-          part4: { questions: [{ value: '' }, { value: '' }, { value: '' }] },
+          part1: { questions: [{ value: "" }, { value: "" }, { value: "" }] },
+          part2: { questions: [{ value: "" }, { value: "" }, { value: "" }] },
+          part3: { questions: [{ value: "" }, { value: "" }, { value: "" }] },
+          part4: { questions: [{ value: "" }, { value: "" }, { value: "" }] },
         },
       }}
     >
-      <Card title='Section information' className='mb-5'>
+      <Card title="Section information" className="mb-5">
         <Form.Item
-          label='Name'
-          name='sectionName'
-          rules={[{ required: true, message: 'Section name is required' }]}
+          label="Name"
+          name="sectionName"
+          rules={[
+            { required: true, message: "Section name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
         >
-          <Input placeholder='Enter section name' />
+          <Input placeholder="Enter section name" maxLength={255} />
+        </Form.Item>
+
+        <Form.Item
+          label="Description"
+          name="description"
+          rules={[
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
+        >
+          <Input.TextArea
+            placeholder="Enter description (optional)"
+            maxLength={255}
+            showCount
+            rows={2}
+          />
         </Form.Item>
       </Card>
 
-      {renderPart('part1', 'Instruction 1')}
-      {renderPart('part2', 'Instruction 2')}
-      {renderPart('part3', 'Instruction 3')}
-      {renderPart('part4', 'Instruction 4')}
+      {renderPart("part1", "Instruction 1")}
+      {renderPart("part2", "Instruction 2")}
+      {renderPart("part3", "Instruction 3")}
+      {renderPart("part4", "Instruction 4")}
 
-      <div className='flex justify-end gap-4 mt-6'>
+      <div className="flex justify-end gap-4 mt-6">
         <Button onClick={() => navigate(-1)}>Cancel</Button>
         <Button
-          type='primary'
-          htmlType='submit'
+          type="primary"
+          htmlType="submit"
           loading={isPending}
-          className='bg-blue-900'
+          className="bg-blue-900"
         >
           Save
         </Button>

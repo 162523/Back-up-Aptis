@@ -1,5 +1,5 @@
 // QuestionBank.jsx
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Table,
   Button,
@@ -11,19 +11,21 @@ import {
   Dropdown,
   Tooltip,
   Tabs,
-} from 'antd';
+} from "antd";
 import {
   SearchOutlined,
   EditOutlined,
   DeleteOutlined,
   DownOutlined,
   EyeOutlined,
-} from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+  EditFilled,
+  DeleteFilled,
+} from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 
-import HeaderInfo from '@app/components/HeaderInfo';
-import useConfirm from '@shared/hook/useConfirm';
-import { useDeleteSection, useGetSections } from '@features/sections/hooks';
+import HeaderInfo from "@app/components/HeaderInfo";
+import useConfirm from "@shared/hook/useConfirm";
+import { useDeleteSection, useGetSections } from "@features/sections/hooks";
 
 const { Text } = Typography;
 
@@ -32,8 +34,8 @@ const QuestionBank = () => {
   const { openConfirmModal, ModalComponent } = useConfirm();
 
   // --- Filter & pagination state ---
-  const [selectedSkill, setSelectedSkill] = useState('SPEAKING');
-  const [searchText, setSearchText] = useState('');
+  const [selectedSkill, setSelectedSkill] = useState("SPEAKING");
+  const [searchText, setSearchText] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -53,7 +55,7 @@ const QuestionBank = () => {
       page: currentPage,
       pageSize,
     }),
-    [selectedSkill, searchText, currentPage, pageSize]
+    [selectedSkill, searchText, currentPage, pageSize],
   );
 
   const { data: listSectionData, isLoading: loadingSections } =
@@ -78,78 +80,90 @@ const QuestionBank = () => {
      ========================================================= */
   const columns = [
     {
-      title: 'Section Name',
-      dataIndex: 'Name',
+      title: "Section Name",
+      dataIndex: "Name",
       ellipsis: { showTitle: false },
       render: (text) => (
         <Tooltip title={text}>
-          <span className='font-semibold text-[#1F2937]'>{text}</span>
+          <span className="font-semibold text-[#1F2937]">{text}</span>
         </Tooltip>
       ),
     },
     {
-      title: 'Description',
-      dataIndex: 'Description',
-      align: 'left',
+      title: "Description",
+      dataIndex: "Description",
+      align: "left",
       ellipsis: { showTitle: false },
-      render: (_, record) => (
-        <Tooltip title={record?.SubContent || '-'}>
-          <span className='text-gray-500'>{record?.SubContent || '—'}</span>
-        </Tooltip>
-      ),
+      render: (_, record) => {
+        const description = record?.SubContent;
+        const displayText = description ? String(description).trim() : "-";
+        return (
+          <Tooltip title={displayText}>
+            <span className="text-gray-500">{displayText}</span>
+          </Tooltip>
+        );
+      },
     },
     {
-      title: 'Skill',
-      dataIndex: 'Skill',
-      align: 'center',
+      title: "Skill",
+      dataIndex: "Skill",
+      align: "center",
       render: (_, record) => (
-        <span className='text-gray-600 font-medium'>
-          {record?.Skill?.Name || '-'}
+        <span className="text-gray-600 font-medium">
+          {record?.Skill?.Name || "-"}
         </span>
       ),
     },
     {
-      title: 'Action',
-      key: 'action',
-      align: 'center',
+      title: "Action",
+      key: "action",
+      align: "center",
       render: (_, record) => (
-        <Space size='middle'>
-          <Button
-            type='text'
-            className='text-green-600 hover:bg-blue-50 px-2'
-            icon={<EyeOutlined />}
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`${record.ID}?skillName=${record.Skill.Name}`);
-            }}
-          />
-          {record.Topics.length === 0 && (
+        <Space size="middle">
+          <Tooltip title="View details">
             <Button
-              type='text'
-              className='text-blue-600 hover:bg-blue-50 px-2'
-              icon={<EditOutlined />}
+              type="text"
+              className="text-green-600 hover:bg-blue-50 px-2"
+              icon={<EyeOutlined />}
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`update/${record.ID}?skillName=${record.Skill.Name}`);
+                navigate(`${record.ID}?skillName=${record.Skill.Name}`);
               }}
             />
+          </Tooltip>
+          {record.Topics.length === 0 && (
+            <Tooltip title="Edit">
+              <Button
+                type="text"
+                className="text-blue-600 hover:bg-blue-50 px-2"
+                icon={<EditOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(
+                    `update/${record.ID}?skillName=${record.Skill.Name}`,
+                  );
+                }}
+              />
+            </Tooltip>
           )}
           {record.Topics.length === 0 && (
-            <Button
-              type='text'
-              className='text-red-500 hover:bg-red-50 px-2'
-              icon={<DeleteOutlined />}
-              onClick={(e) => {
-                e.stopPropagation();
-                openConfirmModal({
-                  title: 'Confirm delete',
-                  message: 'Do you really want to delete this section?',
-                  okText: 'Delete',
-                  okButtonColor: '#FF4D4F',
-                  onConfirm: () => deleteSection(record.ID),
-                });
-              }}
-            />
+            <Tooltip title="Delete">
+              <Button
+                type="text"
+                className="text-red-500 hover:bg-red-50 px-2"
+                icon={<DeleteOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openConfirmModal({
+                    title: "Confirm delete",
+                    message: "Do you really want to delete this section?",
+                    okText: "Delete",
+                    okButtonColor: "#FF4D4F",
+                    onConfirm: () => deleteSection(record.ID),
+                  });
+                }}
+              />
+            </Tooltip>
           )}
         </Space>
       ),
@@ -161,25 +175,25 @@ const QuestionBank = () => {
       <ModalComponent />
 
       <HeaderInfo
-        title='Question List'
-        subtitle='Manage and filter all list section'
+        title="Question List"
+        subtitle="Manage and filter all list section"
         SubAction={
           <Dropdown
             menu={{
               items: [
-                { label: 'Speaking', key: 'speaking' },
-                { label: 'Reading', key: 'reading' },
-                { label: 'Writing', key: 'writing' },
-                { label: 'Listening', key: 'listening' },
-                { label: 'Grammar And Vocabulary', key: 'grammar' },
+                { label: "Speaking", key: "speaking" },
+                { label: "Reading", key: "reading" },
+                { label: "Writing", key: "writing" },
+                { label: "Listening", key: "listening" },
+                { label: "Grammar And Vocabulary", key: "grammar" },
               ],
               onClick: (e) => navigate(`create/${e.key}`),
             }}
           >
             <Button
-              className='w-full p-5'
+              className="w-full p-5"
               icon={<DownOutlined />}
-              iconPosition='end'
+              iconPosition="end"
             >
               Create Questions
             </Button>
@@ -187,53 +201,53 @@ const QuestionBank = () => {
         }
       />
 
-      <div className='p-4'>
-        <Card className='shadow-sm rounded-xl h-[calc(100vh-200px)]'>
+      <div className="p-4">
+        <Card className="shadow-sm rounded-xl h-[calc(100vh-200px)]">
           {/* ==================== TABS FILTER ==================== */}
           <Tabs
-            type='card'
+            type="card"
             tabBarGutter={32}
-            activeKey={selectedSkill ?? ''}
+            activeKey={selectedSkill ?? ""}
             onChange={(key) => setSelectedSkill(key)}
             items={[
-              { key: 'SPEAKING', label: 'Speaking' },
-              { key: 'LISTENING', label: 'Listening' },
-              { key: 'READING', label: 'Reading' },
-              { key: 'WRITING', label: 'Writing' },
-              { key: 'GRAMMAR AND VOCABULARY', label: 'Grammar & Vocabulary' },
+              { key: "SPEAKING", label: "Speaking" },
+              { key: "LISTENING", label: "Listening" },
+              { key: "READING", label: "Reading" },
+              { key: "WRITING", label: "Writing" },
+              { key: "GRAMMAR AND VOCABULARY", label: "Grammar & Vocabulary" },
             ]}
           />
 
           {/* ==================== SEARCH BAR ==================== */}
-          <div className='flex flex-col gap-3 sm:flex-row sm:items-center py-4'>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center py-4">
             <Input
-              size='large'
-              placeholder='Search section name...'
-              prefix={<SearchOutlined className='text-gray-400' />}
-              className='w-full sm:w-[260px] lg:w-[320px]'
+              size="large"
+              placeholder="Search section name..."
+              prefix={<SearchOutlined className="text-gray-400" />}
+              className="w-full sm:w-[260px] lg:w-[320px]"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
           </div>
 
           {/* ==================== TABLE ==================== */}
-          <div className='w-full'>
+          <div className="w-full">
             <Table
-              rowKey='ID'
+              rowKey="ID"
               columns={columns}
               dataSource={listPart}
               loading={loadingSections}
               pagination={false}
-              rowClassName='hover:bg-gray-50 cursor-pointer'
-              scroll={{ y: 'calc(100vh - 500px)' }}
+              rowClassName="hover:bg-gray-50 cursor-pointer"
+              scroll={{ y: "calc(100vh - 500px)" }}
             />
           </div>
 
           {/* ==================== PAGINATION ==================== */}
-          <div className='flex flex-col md:flex-row justify-between items-center p-6 border-t border-gray-100 gap-4'>
-            <Text className='text-gray-500'>
+          <div className="flex flex-col md:flex-row justify-between items-center p-6 border-t border-gray-100 gap-4">
+            <Text className="text-gray-500">
               {totalItems === 0
-                ? 'No data found'
+                ? "No data found"
                 : `Showing ${startItem}–${endItem} of ${totalItems} items`}
             </Text>
 
@@ -247,7 +261,7 @@ const QuestionBank = () => {
                 setPageSize(size);
               }}
               itemRender={(page, type, original) => {
-                if (type === 'page') {
+                if (type === "page") {
                   const isActive = pagination.page === page;
 
                   return (
@@ -255,8 +269,8 @@ const QuestionBank = () => {
                       className={`cursor-pointer min-w-[36px] h-[36px] flex items-center justify-center rounded-md border transition-all
                         ${
                           isActive
-                            ? 'bg-[#003087] text-white border-[#003087]'
-                            : 'bg-white text-gray-700 border-gray-300 hover:border-[#003087] hover:text-[#003087]'
+                            ? "bg-[#003087] text-white border-[#003087]"
+                            : "bg-white text-gray-700 border-gray-300 hover:border-[#003087] hover:text-[#003087]"
                         }
                       `}
                     >

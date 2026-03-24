@@ -1,62 +1,116 @@
 // schema.js
-import * as yup from 'yup';
+import * as yup from "yup";
+
+// ============================================================
+// REUSABLE VALIDATION RULES
+// ============================================================
+
+// Maximum length for text inputs
+export const MAX_LENGTH = 255;
+
+// Regex to allow only alphanumeric, spaces, and basic punctuation
+export const ALLOWED_CHARACTERS_REGEX = /^[a-zA-Z0-9\s.,?!'"()-]+$/;
+
+// Custom validation method for allowed characters
+yup.addMethod(yup.string, "allowedCharacters", function (message) {
+  return this.matches(ALLOWED_CHARACTERS_REGEX, {
+    message:
+      message ||
+      "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+    excludeEmptyString: true,
+  });
+});
+
+// Custom validation method for max length
+yup.addMethod(yup.string, "maxLength255", function (message) {
+  return this.max(
+    MAX_LENGTH,
+    message || `Maximum ${MAX_LENGTH} characters allowed`,
+  );
+});
+
+// Reusable string validator with max length and allowed characters
+export const textValidator = (fieldName = "Text") =>
+  yup
+    .string()
+    .trim()
+    .required(`${fieldName} is required`)
+    .max(MAX_LENGTH, `Maximum ${MAX_LENGTH} characters allowed`)
+    .matches(
+      ALLOWED_CHARACTERS_REGEX,
+      "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+    );
+
+// Reusable optional string validator
+export const optionalTextValidator = (fieldName = "Text") =>
+  yup
+    .string()
+    .trim()
+    .nullable()
+    .max(MAX_LENGTH, `Maximum ${MAX_LENGTH} characters allowed`)
+    .matches(
+      ALLOWED_CHARACTERS_REGEX,
+      "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+    );
 
 export const createSpeakingSchema = yup.object().shape({
+  sectionName: textValidator("Section name"),
+  description: optionalTextValidator("Description"),
   parts: yup.object().shape({
     part1: yup.object().shape({
-      name: yup.string().trim().required('Part 1 name is required'),
+      name: textValidator("Part 1 name"),
       questions: yup
         .array()
         .of(
           yup.object().shape({
-            value: yup.string().trim().required('Question is required'),
-          })
+            value: textValidator("Question"),
+          }),
         )
-        .min(3, 'Part 1 requires at least 3 questions'),
+        .min(3, "Part 1 requires at least 3 questions"),
     }),
 
     part2: yup.object().shape({
-      name: yup.string().trim().required('Part 2 name is required'),
+      name: textValidator("Part 2 name"),
       questions: yup
         .array()
         .of(
           yup.object().shape({
-            value: yup.string().trim().required('Question is required'),
-          })
+            value: textValidator("Question"),
+          }),
         )
-        .min(3, 'Part 2 requires at least 3 questions'),
+        .min(3, "Part 2 requires at least 3 questions"),
     }),
 
     part3: yup.object().shape({
-      name: yup.string().trim().required('Part 3 name is required'),
+      name: textValidator("Part 3 name"),
       questions: yup
         .array()
         .of(
           yup.object().shape({
-            value: yup.string().trim().required('Question is required'),
-          })
+            value: textValidator("Question"),
+          }),
         )
-        .min(3, 'Part 3 requires at least 3 questions'),
+        .min(3, "Part 3 requires at least 3 questions"),
     }),
 
     part4: yup.object().shape({
-      name: yup.string().trim().required('Part 4 name is required'),
+      name: textValidator("Part 4 name"),
       questions: yup
         .array()
         .of(
           yup.object().shape({
-            value: yup.string().trim().required('Question is required'),
-          })
+            value: textValidator("Question"),
+          }),
         )
-        .min(3, 'Part 4 requires at least 3 questions'),
+        .min(3, "Part 4 requires at least 3 questions"),
     }),
   }),
 });
 
 export const readingDropdownSchema = yup.object().shape({
-  PartID: yup.string().required('Part is required'),
+  PartID: yup.string().required("Part is required"),
 
-  Content: yup.string().trim().required('Instruction text is required'),
+  Content: textValidator("Instruction text"),
 
   blanks: yup
     .array()
@@ -68,33 +122,33 @@ export const readingDropdownSchema = yup.object().shape({
           .array()
           .of(
             yup.object().shape({
-              value: yup.string().trim().required('Option text is required'),
-            })
+              value: textValidator("Option text"),
+            }),
           )
-          .min(1, 'Each blank must have at least 1 option'),
+          .min(1, "Each blank must have at least 1 option"),
 
         correctAnswer: yup
           .string()
           .trim()
-          .required('Correct answer is required'),
-      })
+          .required("Correct answer is required"),
+      }),
     )
-    .min(1, 'At least 1 blank is required'),
+    .min(1, "At least 1 blank is required"),
 });
 
 export const readingMatchingSchema = yup.object().shape({
-  PartID: yup.string().required('Part is required'),
-  Content: yup.string().trim().required('Instruction text is required'),
+  PartID: yup.string().required("Part is required"),
+  Content: textValidator("Instruction text"),
 
   leftItems: yup
     .array()
-    .of(yup.string().trim().required('Content item cannot be empty'))
-    .min(1, 'At least 1 content item is required'),
+    .of(textValidator("Content item"))
+    .min(1, "At least 1 content item is required"),
 
   rightItems: yup
     .array()
-    .of(yup.string().trim().required('Option cannot be empty'))
-    .min(1, 'At least 1 option is required'),
+    .of(textValidator("Option"))
+    .min(1, "At least 1 option is required"),
 
   mapping: yup
     .array()
@@ -102,11 +156,11 @@ export const readingMatchingSchema = yup.object().shape({
       yup.object().shape({
         leftIndex: yup.number().min(0).required(),
         rightId: yup.mixed().nullable(),
-      })
+      }),
     )
     .test(
-      'all-left-mapped',
-      'Each content item must have a mapped option',
+      "all-left-mapped",
+      "Each content item must have a mapped option",
       function (value) {
         const { leftItems } = this.parent;
         if (!leftItems || !leftItems.length) return true;
@@ -116,32 +170,32 @@ export const readingMatchingSchema = yup.object().shape({
           .map((m) => m.leftIndex);
 
         return leftItems.every((_, idx) => mapped.includes(idx));
-      }
+      },
     ),
 });
 
 export const grammarMatchingSchema = yup.object().shape({
-  PartID: yup.string().required('Part is required'),
-  Content: yup.string().trim().required('Instruction text is required'),
+  PartID: yup.string().required("Part is required"),
+  Content: textValidator("Instruction text"),
   leftItems: yup
     .array()
-    .of(yup.string().trim().required('Left item cannot be empty'))
-    .min(1, 'At least 1 left item is required'),
+    .of(textValidator("Left item"))
+    .min(1, "At least 1 left item is required"),
   rightItems: yup
     .array()
-    .of(yup.string().trim().required('Right option cannot be empty'))
-    .min(1, 'At least 1 right option is required'),
+    .of(textValidator("Right option"))
+    .min(1, "At least 1 right option is required"),
   mapping: yup
     .array()
     .of(
       yup.object().shape({
         leftIndex: yup.number().min(0).required(),
         rightId: yup.mixed().nullable(),
-      })
+      }),
     )
     .test(
-      'all-left-mapped',
-      'Each left item must have a mapped option',
+      "all-left-mapped",
+      "Each left item must have a mapped option",
       function (value) {
         const { leftItems } = this.parent;
         if (!leftItems || !leftItems.length) return true;
@@ -149,24 +203,24 @@ export const grammarMatchingSchema = yup.object().shape({
           .filter((m) => m.rightId !== null && m.rightId !== undefined)
           .map((m) => m.leftIndex);
         return leftItems.every((_, idx) => mapped.includes(idx));
-      }
+      },
     ),
 });
 
 export const grammarMultipleChoiceSchema = yup.object().shape({
-  PartID: yup.string().required('Part is required'),
-  Title: yup.string().trim().required('Question text is required'),
+  PartID: yup.string().required("Part is required"),
+  Title: textValidator("Question text"),
   options: yup
     .array()
     .of(
       yup.object().shape({
         label: yup.string().required(), // A/B/C/D
-        value: yup.string().trim().required('Option text is required'),
+        value: textValidator("Option text"),
         isCorrect: yup.boolean().default(false),
-      })
+      }),
     )
-    .min(2, 'At least 2 options are required')
-    .test('has-correct', 'Please select 1 correct answer', (options) => {
+    .min(2, "At least 2 options are required")
+    .test("has-correct", "Please select 1 correct answer", (options) => {
       if (!options || !options.length) return false;
       return options.filter((o) => o.isCorrect).length === 1;
     }),
@@ -175,33 +229,34 @@ export const grammarMultipleChoiceSchema = yup.object().shape({
 // Writing
 
 export const schemaPart1 = yup.object().shape({
-  title: yup.string().required(),
+  title: textValidator("Instruction text"),
   questions: yup.array().of(
     yup.object().shape({
-      question: yup.string().required(),
-    })
+      question: textValidator("Question"),
+    }),
   ),
 });
 
 export const schemaPart2 = yup.object().shape({
-  title: yup.string().required(),
-  question: yup.string().required(),
+  title: textValidator("Instruction text"),
+  question: textValidator("Question"),
 });
 
 export const schemaPart3 = yup.object().shape({
-  title: yup.string().required(),
+  title: textValidator("Title"),
   chats: yup.array().of(
     yup.object().shape({
-      speaker: yup.string().required(),
-      question: yup.string().required(),
-    })
+      speaker: textValidator("Speaker"),
+      question: textValidator("Question"),
+    }),
   ),
 });
 
 export const schemaPart4 = yup.object().shape({
-  emailText: yup.string().required(),
-  q1: yup.string().required(),
-  q2: yup.string().required(),
+  partName: textValidator("Instruction text"),
+  emailText: textValidator("Email text"),
+  q1: textValidator("Question 1"),
+  q2: textValidator("Question 2"),
 });
 
 /* ============================================================
@@ -216,7 +271,7 @@ export const schemaPart4 = yup.object().shape({
    ]
 ============================================================ */
 export const readingPart1Schema = yup.object().shape({
-  content: yup.string().trim().required('Content is required'),
+  content: textValidator("Content"),
 
   blanks: yup
     .array()
@@ -228,30 +283,30 @@ export const readingPart1Schema = yup.object().shape({
           .array()
           .of(
             yup.object().shape({
-              value: yup.string().trim().required('Option value is required'),
-            })
+              value: textValidator("Option value"),
+            }),
           )
-          .min(1, 'At least 1 option required'),
+          .min(1, "At least 1 option required"),
 
         correctAnswer: yup
           .string()
           .trim()
-          .required('Correct answer is required'),
-      })
+          .required("Correct answer is required"),
+      }),
     )
-    .min(1, 'At least 1 blank is required'),
+    .min(1, "At least 1 blank is required"),
 });
 
 /* ============================================================
    PART 2 — ORDERING (intro + items)
 ============================================================ */
 export const orderingSchema = yup.object().shape({
-  intro: yup.string().trim().required('Introduction is required'),
+  intro: textValidator("Introduction"),
 
   items: yup
     .array()
-    .of(yup.string().trim().required('Item is required'))
-    .min(2, 'At least 2 items are required'),
+    .of(textValidator("Item"))
+    .min(2, "At least 2 items are required"),
 });
 
 /* ============================================================
@@ -265,29 +320,29 @@ export const readingPart3Schema = yup.object().shape({
     .array()
     .of(
       yup.object().shape({
-        text: yup.string().required('Left item cannot be empty'),
-      })
+        text: textValidator("Left item"),
+      }),
     )
-    .min(1, 'At least 1 left content is required'),
+    .min(1, "At least 1 left content is required"),
 
   rightItems: yup
     .array()
     .of(
       yup.object().shape({
-        text: yup.string().required('Right option cannot be empty'),
-      })
+        text: textValidator("Right option"),
+      }),
     )
-    .min(1, 'At least 1 right option is required'),
+    .min(1, "At least 1 right option is required"),
 
   mapping: yup
     .array()
     .of(
       yup.object().shape({
         leftIndex: yup.number().required(),
-        rightId: yup.mixed().required('Each left item must have a match'),
-      })
+        rightId: yup.mixed().required("Each left item must have a match"),
+      }),
     )
-    .test('mapping-full', 'All left items must be mapped', function (value) {
+    .test("mapping-full", "All left items must be mapped", function (value) {
       const { leftItems } = this.parent;
       return value.length === leftItems.length;
     }),
@@ -297,23 +352,23 @@ export const readingPart3Schema = yup.object().shape({
    PART 4 — FULL MATCHING (content + L/R items + mapping)
 ============================================================ */
 export const readingPart4Schema = yup.object().shape({
-  content: yup.string().trim().required('Content is required'),
+  content: textValidator("Content"),
 
   leftItems: yup
     .array()
-    .of(yup.string().trim().required('Left item is required'))
-    .min(1, 'At least 1 left item'),
+    .of(textValidator("Left item"))
+    .min(1, "At least 1 left item"),
 
   rightItems: yup
     .array()
-    .of(yup.string().trim().required('Right item is required'))
-    .min(1, 'At least 1 right item'),
+    .of(textValidator("Right item"))
+    .min(1, "At least 1 right item"),
 
   mapping: yup.array().of(
     yup.object().shape({
-      left: yup.string().trim().required('Left mapping is required'),
-      right: yup.string().trim().required('Right mapping is required'),
-    })
+      left: textValidator("Left mapping"),
+      right: textValidator("Right mapping"),
+    }),
   ),
 });
 
@@ -355,14 +410,14 @@ export const buildListeningPayload = (values) => {
     questions: part1.map((q) => ({
       questionId: q.questionId,
       partId: part1Id,
-      Type: 'multiple-choice',
+      Type: "multiple-choice",
       Content: q.instruction,
       AudioKeys: q.audioUrl,
       AnswerContent: {
         content: q.instruction,
         options: q.options.map((o) => o.value),
-        correctAnswer: q.options.find((o) => o.id === q.correctId)?.value || '',
-        type: 'multiple-choice',
+        correctAnswer: q.options.find((o) => o.id === q.correctId)?.value || "",
+        type: "multiple-choice",
         audioKeys: q.audioUrl,
       },
     })),
@@ -379,7 +434,7 @@ export const buildListeningPayload = (values) => {
       {
         questionId: part2.questionId,
         partId: part2Id,
-        Type: 'dropdown-list',
+        Type: "dropdown-list",
         Content: part2.instruction,
         AudioKeys: part2.audioUrl,
         AnswerContent: {
@@ -390,7 +445,7 @@ export const buildListeningPayload = (values) => {
             key: part2.leftItems[m.leftIndex]?.text,
             value: part2.rightItems.find((r) => r.id === m.rightId)?.text,
           })),
-          type: 'dropdown-list',
+          type: "dropdown-list",
           audioKeys: part2.audioUrl,
         },
       },
@@ -408,7 +463,7 @@ export const buildListeningPayload = (values) => {
       {
         questionId: part3.questionId,
         partId: part3Id,
-        Type: 'dropdown-list',
+        Type: "dropdown-list",
         Content: part3.instruction,
         AudioKeys: part3.audioUrl,
         AnswerContent: {
@@ -419,7 +474,7 @@ export const buildListeningPayload = (values) => {
             key: part3.leftItems[m.leftIndex]?.text,
             value: part3.rightItems.find((r) => r.id === m.rightId)?.text,
           })),
-          type: 'dropdown-list',
+          type: "dropdown-list",
           audioKeys: part3.audioUrl,
         },
       },
@@ -436,12 +491,12 @@ export const buildListeningPayload = (values) => {
     questions: part4.map((g) => ({
       questionId: g.questionId,
       partId: part4Id,
-      Type: 'listening-questions-group',
+      Type: "listening-questions-group",
       Content: g.instruction,
       AudioKeys: g.audioUrl,
       AnswerContent: {
         content: g.instruction,
-        type: 'listening-questions-group',
+        type: "listening-questions-group",
         audioKeys: g.audioUrl,
         groupContent: {
           title: g.instruction,
@@ -451,8 +506,8 @@ export const buildListeningPayload = (values) => {
             content: s.content,
             options: s.options.map((o) => o.value),
             correctAnswer:
-              s.options.find((o) => o.id === s.correctId)?.value || '',
-            type: 'multiple-choice',
+              s.options.find((o) => o.id === s.correctId)?.value || "",
+            type: "multiple-choice",
           })),
         },
       },
@@ -463,7 +518,7 @@ export const buildListeningPayload = (values) => {
    * FINAL PAYLOAD
    ========================= */
   return {
-    SkillName: 'LISTENING',
+    SkillName: "LISTENING",
     SectionName: sectionName,
     parts: {
       part1: part1Payload,

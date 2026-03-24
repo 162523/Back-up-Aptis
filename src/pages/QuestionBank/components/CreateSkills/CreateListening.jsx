@@ -1,5 +1,5 @@
 // CreateListening.jsx
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   Input,
   Select,
@@ -10,15 +10,18 @@ import {
   Card,
   Space,
   Collapse,
-} from 'antd';
-import { DeleteOutlined, PlusOutlined, AudioOutlined } from '@ant-design/icons';
+} from "antd";
+import { DeleteOutlined, PlusOutlined, AudioOutlined } from "@ant-design/icons";
 
-import { useNavigate } from 'react-router-dom';
-import { useCreateQuestion } from '@features/questions/hooks';
+import { useNavigate } from "react-router-dom";
+import { useCreateQuestion } from "@features/questions/hooks";
 
-import ListeningMatchingEditor from './Listening/ListeningMatchingEditor';
-import axiosInstance from '@shared/config/axios';
-import { buildListeningPayload } from '@pages/QuestionBank/schemas/createQuestionSchema';
+import ListeningMatchingEditor from "./Listening/ListeningMatchingEditor";
+import axiosInstance from "@shared/config/axios";
+import {
+  buildListeningPayload,
+  ALLOWED_CHARACTERS_REGEX,
+} from "@pages/QuestionBank/schemas/createQuestionSchema";
 
 const { TextArea } = Input;
 const { Panel } = Collapse;
@@ -31,11 +34,12 @@ const CreateListening = () => {
   // ================================
   // PART NAME — NEW
   // ================================
-  const [part1Name, setPart1Name] = useState('');
-  const [part2Name, setPart2Name] = useState('');
-  const [part3Name, setPart3Name] = useState('');
-  const [part4Name, setPart4Name] = useState('');
-  const [sectionName, setSectionName] = useState('');
+  const [part1Name, setPart1Name] = useState("");
+  const [part2Name, setPart2Name] = useState("");
+  const [part3Name, setPart3Name] = useState("");
+  const [part4Name, setPart4Name] = useState("");
+  const [sectionName, setSectionName] = useState("");
+  const [description, setDescription] = useState("");
 
   // ================================
   // PART 1 — 13 Multiple Choice
@@ -43,20 +47,20 @@ const CreateListening = () => {
   const [part1, setPart1] = useState(
     Array.from({ length: 13 }, (_, i) => ({
       id: i + 1,
-      instruction: '',
-      audioUrl: '',
+      instruction: "",
+      audioUrl: "",
       options: [
-        { id: 1, label: 'A', value: '' },
-        { id: 2, label: 'B', value: '' },
-        { id: 3, label: 'C', value: '' },
+        { id: 1, label: "A", value: "" },
+        { id: 2, label: "B", value: "" },
+        { id: 3, label: "C", value: "" },
       ],
       correctId: null,
-    }))
+    })),
   );
 
   const updatePart1Field = (id, key, value) => {
     setPart1((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, [key]: value } : q))
+      prev.map((q) => (q.id === id ? { ...q, [key]: value } : q)),
     );
   };
 
@@ -67,11 +71,11 @@ const CreateListening = () => {
           ? {
               ...q,
               options: q.options.map((o) =>
-                o.id === optId ? { ...o, value } : o
+                o.id === optId ? { ...o, value } : o,
               ),
             }
-          : q
-      )
+          : q,
+      ),
     );
   };
 
@@ -79,8 +83,8 @@ const CreateListening = () => {
   // PART 2 — Matching
   // ================================
   const [part2, setPart2] = useState({
-    instruction: '',
-    audioUrl: '',
+    instruction: "",
+    audioUrl: "",
     leftItems: [],
     rightItems: [],
     mapping: [],
@@ -90,8 +94,8 @@ const CreateListening = () => {
   // PART 3 — Matching
   // ================================
   const [part3, setPart3] = useState({
-    instruction: '',
-    audioUrl: '',
+    instruction: "",
+    audioUrl: "",
     leftItems: [],
     rightItems: [],
     mapping: [],
@@ -103,16 +107,16 @@ const CreateListening = () => {
   const [part4, setPart4] = useState([
     {
       id: 1,
-      instruction: '',
-      audioUrl: '',
+      instruction: "",
+      audioUrl: "",
       subQuestions: [
         {
           id: 1,
-          content: '',
+          content: "",
           options: [
-            { id: 1, label: 'A', value: '' },
-            { id: 2, label: 'B', value: '' },
-            { id: 3, label: 'C', value: '' },
+            { id: 1, label: "A", value: "" },
+            { id: 2, label: "B", value: "" },
+            { id: 3, label: "C", value: "" },
           ],
           correctId: null,
         },
@@ -120,16 +124,16 @@ const CreateListening = () => {
     },
     {
       id: 2,
-      instruction: '',
-      audioUrl: '',
+      instruction: "",
+      audioUrl: "",
       subQuestions: [
         {
           id: 1,
-          content: '',
+          content: "",
           options: [
-            { id: 1, label: 'A', value: '' },
-            { id: 2, label: 'B', value: '' },
-            { id: 3, label: 'C', value: '' },
+            { id: 1, label: "A", value: "" },
+            { id: 2, label: "B", value: "" },
+            { id: 3, label: "C", value: "" },
           ],
           correctId: null,
         },
@@ -139,7 +143,7 @@ const CreateListening = () => {
 
   const updateGroupField = (id, key, value) => {
     setPart4((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, [key]: value } : g))
+      prev.map((g) => (g.id === id ? { ...g, [key]: value } : g)),
     );
   };
 
@@ -150,11 +154,11 @@ const CreateListening = () => {
           ? {
               ...g,
               subQuestions: g.subQuestions.map((s) =>
-                s.id === sId ? { ...s, [key]: value } : s
+                s.id === sId ? { ...s, [key]: value } : s,
               ),
             }
-          : g
-      )
+          : g,
+      ),
     );
   };
 
@@ -169,14 +173,14 @@ const CreateListening = () => {
                   ? {
                       ...s,
                       options: s.options.map((o) =>
-                        o.id === oId ? { ...o, value } : o
+                        o.id === oId ? { ...o, value } : o,
                       ),
                     }
-                  : s
+                  : s,
               ),
             }
-          : g
-      )
+          : g,
+      ),
     );
   };
 
@@ -190,18 +194,18 @@ const CreateListening = () => {
                 ...g.subQuestions,
                 {
                   id: g.subQuestions.length + 1,
-                  content: '',
+                  content: "",
                   options: [
-                    { id: 1, label: 'A', value: '' },
-                    { id: 2, label: 'B', value: '' },
-                    { id: 3, label: 'C', value: '' },
+                    { id: 1, label: "A", value: "" },
+                    { id: 2, label: "B", value: "" },
+                    { id: 3, label: "C", value: "" },
                   ],
                   correctId: null,
                 },
               ],
             }
-          : g
-      )
+          : g,
+      ),
     );
   };
 
@@ -213,8 +217,8 @@ const CreateListening = () => {
               ...g,
               subQuestions: g.subQuestions.filter((s) => s.id !== sId),
             }
-          : g
-      )
+          : g,
+      ),
     );
   };
 
@@ -222,38 +226,38 @@ const CreateListening = () => {
   // UPLOAD AUDIO (only accept mp3)
   // =====================================
   const uploadAudio = async (file, onSuccess, onError, setUrl) => {
-    if (file.type !== 'audio/mpeg') {
-      message.error('Only MP3 files are allowed!');
-      onError('Invalid file type');
+    if (file.type !== "audio/mpeg") {
+      message.error("Only MP3 files are allowed!");
+      onError("Invalid file type");
       return;
     }
 
     try {
-      const { data } = await axiosInstance.post('/presigned-url/upload-url', {
+      const { data } = await axiosInstance.post("/presigned-url/upload-url", {
         fileName: file.name,
-        type: 'audios',
+        type: "audios",
       });
 
       const res = await fetch(data.uploadUrl, {
-        method: 'PUT',
+        method: "PUT",
         body: file,
-        headers: { 'Content-Type': file.type },
+        headers: { "Content-Type": file.type },
       });
 
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) throw new Error("Upload failed");
 
       setUrl(data.fileUrl);
       onSuccess({ url: data.fileUrl });
-      message.success('Uploaded!');
+      message.success("Uploaded!");
     } catch (err) {
       console.error(err);
       onError(err);
-      message.error('Upload failed');
+      message.error("Upload failed");
     }
   };
 
   const uploadProps = (setter) => ({
-    accept: '.mp3',
+    accept: ".mp3",
     maxCount: 1,
     customRequest: ({ file, onSuccess, onError }) =>
       uploadAudio(file, onSuccess, onError, setter),
@@ -263,20 +267,20 @@ const CreateListening = () => {
   // VALIDATION ICONS
   // =====================================
   const renderHeader = (title, valid) => (
-    <div className='flex justify-between w-full'>
+    <div className="flex justify-between w-full">
       <span>{title}</span>
-      <span style={{ color: valid ? 'green' : 'red', fontSize: 18 }}>
-        {valid ? '✔' : '✖'}
+      <span style={{ color: valid ? "green" : "red", fontSize: 18 }}>
+        {valid ? "✔" : "✖"}
       </span>
     </div>
   );
 
   // Sử dụng cho từng Panel
   const renderPanelHeader = (title, valid) => (
-    <div className='flex justify-between w-full'>
+    <div className="flex justify-between w-full">
       <span>{title}</span>
-      <span style={{ color: valid ? 'green' : 'red', fontSize: 18 }}>
-        {valid ? '✔' : '✖'}
+      <span style={{ color: valid ? "green" : "red", fontSize: 18 }}>
+        {valid ? "✔" : "✖"}
       </span>
     </div>
   );
@@ -342,11 +346,12 @@ const CreateListening = () => {
   // =====================================
   const handleSaveAll = async () => {
     if (!valid1 || !valid2 || !valid3 || !valid4) {
-      return message.error('Please complete all parts before saving!');
+      return message.error("Please complete all parts before saving!");
     }
 
     const values = {
       sectionName,
+      description,
       part1Name,
       part1,
       part2Name,
@@ -359,17 +364,26 @@ const CreateListening = () => {
 
     const payload = buildListeningPayload(values);
 
+    // Add description to payload
+    payload.Description = description || null;
+
     createQuestion(payload, {
       onSuccess: () => {
-        message.success('Created Listening successfully!');
+        message.success("Created Listening successfully!");
         navigate(-1);
       },
-      onError: () => message.error('Failed to create listening'),
+      onError: (error) => {
+        message.error(
+          error?.response?.data?.message ||
+            "Failed to create listening. Please try again.",
+        );
+        // Do NOT reset form - preserve user input
+      },
     });
   };
   // Generate Excel-like labels: A, B, ..., Z, AA, AB, ...
   const generateLabel = (num) => {
-    let label = '';
+    let label = "";
     while (num > 0) {
       let rem = (num - 1) % 26;
       label = String.fromCharCode(65 + rem) + label;
@@ -393,11 +407,11 @@ const CreateListening = () => {
             {
               id: nextIndex,
               label: generateLabel(nextIndex),
-              value: '',
+              value: "",
             },
           ],
         };
-      })
+      }),
     );
   };
 
@@ -408,7 +422,7 @@ const CreateListening = () => {
         if (q.id !== qId) return q;
 
         if (q.options.length <= 3) {
-          message.warning('Must have at least 3 options!');
+          message.warning("Must have at least 3 options!");
           return q;
         }
 
@@ -429,7 +443,7 @@ const CreateListening = () => {
             ? q.correctId
             : null,
         };
-      })
+      }),
     );
   };
 
@@ -451,14 +465,14 @@ const CreateListening = () => {
               {
                 id: nextIndex,
                 label: generateLabel(nextIndex),
-                value: '',
+                value: "",
               },
             ],
           };
         });
 
         return { ...g, subQuestions: updatedSub };
-      })
+      }),
     );
   };
 
@@ -472,7 +486,7 @@ const CreateListening = () => {
           if (s.id !== subId) return s;
 
           if (s.options.length <= 3) {
-            message.warning('Must have at least 3 options!');
+            message.warning("Must have at least 3 options!");
             return s;
           }
 
@@ -494,7 +508,7 @@ const CreateListening = () => {
         });
 
         return { ...g, subQuestions: updatedSub };
-      })
+      }),
     );
   };
 
@@ -502,33 +516,86 @@ const CreateListening = () => {
   // RENDER
   // =====================================
   return (
-    <Form layout='vertical' form={form}>
-      <Card title='Section Information'>
+    <Form layout="vertical" form={form}>
+      <Card title="Section Information">
         <Form.Item
-          label='Section Name'
-          name='sectionName'
-          rules={[{ required: true, message: 'Section name is required' }]}
+          label="Section Name"
+          name="sectionName"
+          rules={[
+            { required: true, message: "Section name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
         >
           <Input
-            placeholder='e.g., Fitness Club Listening Test'
+            placeholder="e.g., Fitness Club Listening Test"
             onChange={(e) => setSectionName(e.target.value)}
+            maxLength={255}
+          />
+        </Form.Item>
+
+        <Form.Item
+          label="Description"
+          name="description"
+          rules={[
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
+        >
+          <Input.TextArea
+            placeholder="Enter description (optional)"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={255}
+            showCount
+            rows={2}
           />
         </Form.Item>
       </Card>
 
-      <Space direction='vertical' size='large' style={{ width: '100%' }}>
+      <Space direction="vertical" size="large" style={{ width: "100%" }}>
         {/* PART 1 */}
         <Card
           title={renderHeader(
-            'PART 1 — Multiple Choice (13 questions)',
-            valid1
+            "PART 1 — Multiple Choice (13 questions)",
+            valid1,
           )}
         >
-          <Form.Item label='Part Name' required>
+          <Form.Item
+            label="Part Name"
+            required
+            rules={[
+              { required: true, message: "Part name is required" },
+              {
+                max: 255,
+                message: "Maximum 255 characters allowed",
+              },
+              {
+                pattern: ALLOWED_CHARACTERS_REGEX,
+                message:
+                  "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+              },
+            ]}
+          >
             <Input
-              placeholder='Enter Part 1 name...'
+              placeholder="Enter Part 1 name..."
               value={part1Name}
               onChange={(e) => setPart1Name(e.target.value)}
+              maxLength={255}
             />
           </Form.Item>
 
@@ -540,29 +607,31 @@ const CreateListening = () => {
                   `Question ${q.id}`,
                   Boolean(
                     q.instruction.trim() &&
-                      q.audioUrl &&
-                      q.options.filter((o) => o.value.trim()).length >= 2 &&
-                      q.options.find((o) => o.id === q.correctId)
-                  )
+                    q.audioUrl &&
+                    q.options.filter((o) => o.value.trim()).length >= 2 &&
+                    q.options.find((o) => o.id === q.correctId),
+                  ),
                 )}
               >
-                <Form.Item label='Instruction' required>
+                <Form.Item label="Instruction" required>
                   <TextArea
                     rows={2}
                     value={q.instruction}
                     onChange={(e) =>
-                      updatePart1Field(q.id, 'instruction', e.target.value)
+                      updatePart1Field(q.id, "instruction", e.target.value)
                     }
+                    maxLength={255}
+                    showCount
                   />
                 </Form.Item>
 
                 <Upload
-                  accept='.mp3'
+                  accept=".mp3"
                   {...uploadProps((url) =>
-                    updatePart1Field(q.id, 'audioUrl', url)
+                    updatePart1Field(q.id, "audioUrl", url),
                   )}
                 >
-                  <Button icon={<AudioOutlined />} className='mb-6'>
+                  <Button icon={<AudioOutlined />} className="mb-6">
                     Upload audio (MP3)
                   </Button>
                 </Upload>
@@ -572,23 +641,24 @@ const CreateListening = () => {
                 )}
 
                 {q.options.map((o) => (
-                  <div key={o.id} className='flex items-center gap-2 mb-2'>
-                    <div className='w-6 font-bold'>{o.label}</div>
+                  <div key={o.id} className="flex items-center gap-2 mb-2">
+                    <div className="w-6 font-bold">{o.label}</div>
 
                     <Input
-                      className='flex-1'
+                      className="flex-1"
                       value={o.value}
                       onChange={(e) =>
                         updatePart1Option(q.id, o.id, e.target.value)
                       }
+                      maxLength={255}
                     />
 
                     {/* DELETE BUTTON */}
                     <DeleteOutlined
                       className={`cursor-pointer text-red-500 ${
                         q.options.length <= 3
-                          ? 'opacity-30 pointer-events-none'
-                          : ''
+                          ? "opacity-30 pointer-events-none"
+                          : ""
                       }`}
                       onClick={() => deletePart1Option(q.id, o.id)}
                     />
@@ -596,7 +666,7 @@ const CreateListening = () => {
                 ))}
 
                 <Button
-                  size='small'
+                  size="small"
                   icon={<PlusOutlined />}
                   onClick={() => addPart1Option(q.id)}
                   style={{ marginTop: 8 }}
@@ -604,10 +674,10 @@ const CreateListening = () => {
                   Add option
                 </Button>
 
-                <Form.Item label='Correct Answer' required className='mt-4'>
+                <Form.Item label="Correct Answer" required className="mt-4">
                   <Select
                     value={q.correctId || undefined}
-                    onChange={(v) => updatePart1Field(q.id, 'correctId', v)}
+                    onChange={(v) => updatePart1Field(q.id, "correctId", v)}
                     options={q.options.map((o) => ({
                       value: o.id,
                       label: o.label,
@@ -620,27 +690,45 @@ const CreateListening = () => {
         </Card>
 
         {/* PART 2 */}
-        <Card title={renderHeader('PART 2 — Matching', valid2)}>
-          <Form.Item label='Part Name' required>
+        <Card title={renderHeader("PART 2 — Matching", valid2)}>
+          <Form.Item
+            label="Part Name"
+            required
+            rules={[
+              { required: true, message: "Part name is required" },
+              {
+                max: 255,
+                message: "Maximum 255 characters allowed",
+              },
+              {
+                pattern: ALLOWED_CHARACTERS_REGEX,
+                message:
+                  "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+              },
+            ]}
+          >
             <Input
-              placeholder='Enter Part 2 name...'
+              placeholder="Enter Part 2 name..."
               value={part2Name}
               onChange={(e) => setPart2Name(e.target.value)}
+              maxLength={255}
             />
           </Form.Item>
 
-          <Form.Item label='Instruction' required>
+          <Form.Item label="Instruction" required>
             <TextArea
               rows={2}
               value={part2.instruction}
               onChange={(e) =>
                 setPart2({ ...part2, instruction: e.target.value })
               }
+              maxLength={255}
+              showCount
             />
           </Form.Item>
 
           <Upload
-            accept='.mp3'
+            accept=".mp3"
             {...uploadProps((url) => setPart2({ ...part2, audioUrl: url }))}
           >
             <Button icon={<AudioOutlined />}>Upload audio (MP3)</Button>
@@ -663,27 +751,45 @@ const CreateListening = () => {
         </Card>
 
         {/* PART 3 */}
-        <Card title={renderHeader('PART 3 — Matching', valid3)}>
-          <Form.Item label='Part Name' required>
+        <Card title={renderHeader("PART 3 — Matching", valid3)}>
+          <Form.Item
+            label="Part Name"
+            required
+            rules={[
+              { required: true, message: "Part name is required" },
+              {
+                max: 255,
+                message: "Maximum 255 characters allowed",
+              },
+              {
+                pattern: ALLOWED_CHARACTERS_REGEX,
+                message:
+                  "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+              },
+            ]}
+          >
             <Input
-              placeholder='Enter Part 3 name...'
+              placeholder="Enter Part 3 name..."
               value={part3Name}
               onChange={(e) => setPart3Name(e.target.value)}
+              maxLength={255}
             />
           </Form.Item>
 
-          <Form.Item label='Instruction' required>
+          <Form.Item label="Instruction" required>
             <TextArea
               rows={2}
               value={part3.instruction}
               onChange={(e) =>
                 setPart3({ ...part3, instruction: e.target.value })
               }
+              maxLength={255}
+              showCount
             />
           </Form.Item>
 
           <Upload
-            accept='.mp3'
+            accept=".mp3"
             {...uploadProps((url) => setPart3({ ...part3, audioUrl: url }))}
           >
             <Button icon={<AudioOutlined />}>Upload audio (MP3)</Button>
@@ -706,12 +812,28 @@ const CreateListening = () => {
         </Card>
 
         {/* PART 4 */}
-        <Card title={renderHeader('PART 4 — Listening Groups', valid4)}>
-          <Form.Item label='Part Name' required>
+        <Card title={renderHeader("PART 4 — Listening Groups", valid4)}>
+          <Form.Item
+            label="Part Name"
+            required
+            rules={[
+              { required: true, message: "Part name is required" },
+              {
+                max: 255,
+                message: "Maximum 255 characters allowed",
+              },
+              {
+                pattern: ALLOWED_CHARACTERS_REGEX,
+                message:
+                  "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+              },
+            ]}
+          >
             <Input
-              placeholder='Enter Part 4 name...'
+              placeholder="Enter Part 4 name..."
               value={part4Name}
               onChange={(e) => setPart4Name(e.target.value)}
+              maxLength={255}
             />
           </Form.Item>
 
@@ -721,23 +843,25 @@ const CreateListening = () => {
                 key={g.id}
                 header={renderPanelHeader(
                   `Group ${g.id}`,
-                  validatePart4Group(g)
+                  validatePart4Group(g),
                 )}
               >
-                <Form.Item label='Instruction' required>
+                <Form.Item label="Instruction" required>
                   <TextArea
                     rows={2}
                     value={g.instruction}
                     onChange={(e) =>
-                      updateGroupField(g.id, 'instruction', e.target.value)
+                      updateGroupField(g.id, "instruction", e.target.value)
                     }
+                    maxLength={255}
+                    showCount
                   />
                 </Form.Item>
 
                 <Upload
-                  accept='.mp3'
+                  accept=".mp3"
                   {...uploadProps((url) =>
-                    updateGroupField(g.id, 'audioUrl', url)
+                    updateGroupField(g.id, "audioUrl", url),
                   )}
                 >
                   <Button icon={<AudioOutlined />}>Upload audio (MP3)</Button>
@@ -746,8 +870,8 @@ const CreateListening = () => {
                 {g.audioUrl && <audio src={g.audioUrl} controls />}
 
                 {g.subQuestions.map((s) => (
-                  <div key={s.id} className='flex gap-4'>
-                    <Card size='small' className='flex-1 mt-4'>
+                  <div key={s.id} className="flex gap-4">
+                    <Card size="small" className="flex-1 mt-4">
                       <Form.Item label={`Sub question ${s.id}`} required>
                         <Input
                           value={s.content}
@@ -755,45 +879,47 @@ const CreateListening = () => {
                             updateGroupSub(
                               g.id,
                               s.id,
-                              'content',
-                              e.target.value
+                              "content",
+                              e.target.value,
                             )
                           }
+                          maxLength={255}
                         />
                       </Form.Item>
 
                       {s.options.map((o) => (
                         <div
                           key={o.id}
-                          className='flex items-center gap-2 mb-2'
+                          className="flex items-center gap-2 mb-2"
                         >
-                          <div className='w-6 font-bold'>{o.label}</div>
+                          <div className="w-6 font-bold">{o.label}</div>
 
                           <Input
-                            className='flex-1'
+                            className="flex-1"
                             value={o.value}
                             onChange={(e) =>
                               updateGroupOption(
                                 g.id,
                                 s.id,
                                 o.id,
-                                e.target.value
+                                e.target.value,
                               )
                             }
+                            maxLength={255}
                           />
 
                           <DeleteOutlined
                             className={`cursor-pointer text-red-500 ${
                               s.options.length <= 3
-                                ? 'opacity-30 pointer-events-none'
-                                : ''
+                                ? "opacity-30 pointer-events-none"
+                                : ""
                             }`}
                             onClick={() => deletePart4Option(g.id, s.id, o.id)}
                           />
                         </div>
                       ))}
                       <Button
-                        size='small'
+                        size="small"
                         icon={<PlusOutlined />}
                         onClick={() => addPart4Option(g.id, s.id)}
                         style={{ marginBottom: 12 }}
@@ -802,10 +928,10 @@ const CreateListening = () => {
                       </Button>
 
                       <Select
-                        className='w-full'
+                        className="w-full"
                         value={s.correctId || undefined}
                         onChange={(v) =>
-                          updateGroupSub(g.id, s.id, 'correctId', v)
+                          updateGroupSub(g.id, s.id, "correctId", v)
                         }
                         options={s.options.map((o) => ({
                           value: o.id,
@@ -815,7 +941,7 @@ const CreateListening = () => {
                     </Card>
 
                     <DeleteOutlined
-                      className='!cursor-pointer text-red-500 hover:!text-red-600 text-lg mt-6'
+                      className="!cursor-pointer text-red-500 hover:!text-red-600 text-lg mt-6"
                       onClick={() => deleteSubQuestion(g.id, s.id)}
                     />
                   </div>
@@ -834,13 +960,13 @@ const CreateListening = () => {
         </Card>
 
         {/* SAVE ALL */}
-        <div className='flex justify-end gap-4 mb-10'>
+        <div className="flex justify-end gap-4 mb-10">
           <Button onClick={() => navigate(-1)}>Cancel</Button>
           <Button
-            type='primary'
+            type="primary"
             onClick={handleSaveAll}
             loading={isPending}
-            className='bg-blue-900'
+            className="bg-blue-900"
           >
             Save
           </Button>

@@ -1,13 +1,14 @@
 // CreateGrammarVocab.jsx
-import React, { useState } from 'react';
-import { Card, Collapse, Form, Input, Select, Button, message } from 'antd';
-import { useNavigate } from 'react-router-dom';
-import { useCreateQuestion } from '@features/questions/hooks';
-import GrammarMatchingEditorForm from './GrammarAndVocabulary/multiple-choice/GrammarMatchingEditorForm';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import React, { useState } from "react";
+import { Card, Collapse, Form, Input, Select, Button, message } from "antd";
+import { useNavigate } from "react-router-dom";
+import { useCreateQuestion } from "@features/questions/hooks";
+import GrammarMatchingEditorForm from "./GrammarAndVocabulary/multiple-choice/GrammarMatchingEditorForm";
+import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { ALLOWED_CHARACTERS_REGEX } from "../../schemas/createQuestionSchema";
 
 const { Panel } = Collapse;
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 const CreateGrammarVocab = () => {
   const navigate = useNavigate();
@@ -19,11 +20,11 @@ const CreateGrammarVocab = () => {
   ------------------------------------------- */
   const [part2Groups, setPart2Groups] = useState(
     Array.from({ length: 5 }, () => ({
-      content: '',
+      content: "",
       leftItems: [],
       rightItems: [],
       mapping: [],
-    }))
+    })),
   );
 
   const updateGroup = (index, data) => {
@@ -35,7 +36,7 @@ const CreateGrammarVocab = () => {
   };
 
   /* WATCH PART 1 */
-  const part1Values = Form.useWatch('part1', form) || [];
+  const part1Values = Form.useWatch("part1", form) || [];
 
   /* VALIDATE PART 1 */
   const validatePart1Question = (q) => {
@@ -62,16 +63,16 @@ const CreateGrammarVocab = () => {
         m.leftId !== null &&
         m.rightId !== null &&
         g.leftItems.find((x) => x.id === m.leftId) &&
-        g.rightItems.find((x) => x.id === m.rightId)
+        g.rightItems.find((x) => x.id === m.rightId),
     );
   };
 
   const renderStatus = (valid) => (
     <span style={{ marginLeft: 8 }}>
       {valid ? (
-        <span style={{ color: 'green' }}>✔</span>
+        <span style={{ color: "green" }}>✔</span>
       ) : (
-        <span style={{ color: 'red' }}>✖</span>
+        <span style={{ color: "red" }}>✖</span>
       )}
     </span>
   );
@@ -82,7 +83,7 @@ const CreateGrammarVocab = () => {
       await form.validateFields();
 
       const values = form.getFieldsValue(true);
-      const { sectionName, part1Name, part2Name, part1 } = values;
+      const { sectionName, description, part1Name, part2Name, part1 } = values;
 
       /* Part 1 build */
       const part1Questions = part1.map((q, idx) => {
@@ -91,7 +92,7 @@ const CreateGrammarVocab = () => {
           value: o.value.trim(),
         }));
         return {
-          Type: 'multiple-choice',
+          Type: "multiple-choice",
           Sequence: idx + 1,
           Content: q.instruction,
           AnswerContent: {
@@ -108,7 +109,7 @@ const CreateGrammarVocab = () => {
         const rightItems = g.rightItems.map((i) => i.text);
 
         return {
-          Type: 'matching',
+          Type: "matching",
           Sequence: idx + 26,
           Content: g.content,
           AnswerContent: {
@@ -125,8 +126,9 @@ const CreateGrammarVocab = () => {
       });
 
       const payload = {
-        SkillName: 'GRAMMAR AND VOCABULARY',
+        SkillName: "GRAMMAR AND VOCABULARY",
         SectionName: sectionName,
+        Description: description || null,
         parts: {
           part1: {
             name: part1Name,
@@ -143,46 +145,104 @@ const CreateGrammarVocab = () => {
 
       createQuestion(payload, {
         onSuccess: () => {
-          message.success('Created successfully!');
+          message.success("Created successfully!");
           navigate(-1);
         },
-        onError: () => message.error('Failed to create listening'),
+        onError: (error) => {
+          message.error(
+            error?.response?.data?.message ||
+              "Failed to create grammar questions. Please try again.",
+          );
+          // Do NOT reset form - preserve user input
+        },
       });
     } catch {
-      message.error('Please fix errors in Part 1');
+      message.error(
+        "Please fix errors in the form. Your input has been preserved.",
+      );
+      // Do NOT reset form - preserve user input
     }
   };
 
   return (
     <Form
-      layout='vertical'
+      layout="vertical"
       form={form}
       initialValues={{
-        sectionName: '',
-        part1Name: '',
-        part2Name: '',
+        sectionName: "",
+        part1Name: "",
+        part2Name: "",
         part1: Array.from({ length: 25 }, () => ({
-          instruction: '',
-          options: [{ value: '' }, { value: '' }, { value: '' }],
+          instruction: "",
+          options: [{ value: "" }, { value: "" }, { value: "" }],
           correctOptionId: null,
         })),
       }}
     >
       {/* SECTION */}
-      <Card title='Section Information' className='mb-5'>
-        <Form.Item label='Name' name='sectionName' rules={[{ required: true }]}>
-          <Input />
+      <Card title="Section Information" className="mb-5">
+        <Form.Item
+          label="Name"
+          name="sectionName"
+          rules={[
+            { required: true, message: "Section name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
+        >
+          <Input maxLength={255} />
+        </Form.Item>
+
+        <Form.Item
+          label="Description"
+          name="description"
+          rules={[
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
+        >
+          <Input.TextArea
+            placeholder="Enter description (optional)"
+            maxLength={255}
+            showCount
+            rows={2}
+          />
         </Form.Item>
       </Card>
 
       {/* PART 1 */}
-      <Card title='PART 1 — Multiple Choice (25 Questions)' className='mb-6'>
+      <Card title="PART 1 — Multiple Choice (25 Questions)" className="mb-6">
         <Form.Item
-          label='Part Name'
-          name='part1Name'
-          rules={[{ required: true }]}
+          label="Part Name"
+          name="part1Name"
+          rules={[
+            { required: true, message: "Part name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
         >
-          <Input />
+          <Input maxLength={255} />
         </Form.Item>
 
         <Collapse accordion>
@@ -191,7 +251,7 @@ const CreateGrammarVocab = () => {
               key={idx}
               header={
                 <div
-                  style={{ display: 'flex', justifyContent: 'space-between' }}
+                  style={{ display: "flex", justifyContent: "space-between" }}
                 >
                   Question {idx + 1}
                   {renderStatus(validatePart1Question(part1Values[idx] || {}))}
@@ -199,18 +259,18 @@ const CreateGrammarVocab = () => {
               }
             >
               <Form.Item
-                name={['part1', idx, 'instruction']}
-                label='Instruction'
+                name={["part1", idx, "instruction"]}
+                label="Instruction"
                 rules={[{ required: true }]}
               >
-                <Input.TextArea rows={2} />
+                <Input.TextArea rows={2} maxLength={255} showCount />
               </Form.Item>
 
               {/* OPTIONS — 3 fixed + dynamic additional */}
-              <Form.List name={['part1', idx, 'options']}>
+              <Form.List name={["part1", idx, "options"]}>
                 {(fields, { add, remove }) => {
                   const optionValues =
-                    form.getFieldValue(['part1', idx, 'options']) || [];
+                    form.getFieldValue(["part1", idx, "options"]) || [];
 
                   return (
                     <>
@@ -218,8 +278,8 @@ const CreateGrammarVocab = () => {
                         <div
                           key={field.key}
                           style={{
-                            display: 'flex',
-                            alignItems: 'center',
+                            display: "flex",
+                            alignItems: "center",
                             gap: 10,
                             marginBottom: 10,
                           }}
@@ -232,22 +292,25 @@ const CreateGrammarVocab = () => {
                           {/* INPUT */}
                           <Form.Item
                             {...field}
-                            name={[field.name, 'value']}
+                            name={[field.name, "value"]}
                             style={{ flex: 1, marginBottom: 0 }}
                             rules={[
-                              { required: true, message: 'Option is required' },
+                              { required: true, message: "Option is required" },
                             ]}
                           >
-                            <Input placeholder={`Option ${LETTERS[optIdx]}`} />
+                            <Input
+                              placeholder={`Option ${LETTERS[optIdx]}`}
+                              maxLength={255}
+                            />
                           </Form.Item>
 
                           {/* DELETE BUTTON (only delete from option #4 → index ≥ 3) */}
                           {optIdx >= 3 && (
                             <DeleteOutlined
                               style={{
-                                color: 'red',
+                                color: "red",
                                 fontSize: 18,
-                                cursor: 'pointer',
+                                cursor: "pointer",
                               }}
                               onClick={() => remove(field.name)}
                             />
@@ -257,7 +320,7 @@ const CreateGrammarVocab = () => {
 
                       {/* ADD OPTION BUTTON */}
                       <Button
-                        type='dashed'
+                        type="dashed"
                         icon={<PlusOutlined />}
                         onClick={() => add()}
                         style={{ marginTop: 8 }}
@@ -271,15 +334,15 @@ const CreateGrammarVocab = () => {
 
               {/* CORRECT ANSWER */}
               <Form.Item
-                label='Correct Answer'
-                name={['part1', idx, 'correctOptionId']}
+                label="Correct Answer"
+                name={["part1", idx, "correctOptionId"]}
                 rules={[{ required: true }]}
                 style={{ marginTop: 15 }}
               >
                 <Select
-                  placeholder='Select correct answer'
+                  placeholder="Select correct answer"
                   options={(
-                    form.getFieldValue(['part1', idx, 'options']) || []
+                    form.getFieldValue(["part1", idx, "options"]) || []
                   ).map((_, i) => ({
                     value: i,
                     label: LETTERS[i],
@@ -292,13 +355,24 @@ const CreateGrammarVocab = () => {
       </Card>
 
       {/* PART 2 */}
-      <Card title='PART 2 — Matching (5 Groups)' className='mb-6'>
+      <Card title="PART 2 — Matching (5 Groups)" className="mb-6">
         <Form.Item
-          label='Part Name'
-          name='part2Name'
-          rules={[{ required: true }]}
+          label="Part Name"
+          name="part2Name"
+          rules={[
+            { required: true, message: "Part name is required" },
+            {
+              max: 255,
+              message: "Maximum 255 characters allowed",
+            },
+            {
+              pattern: ALLOWED_CHARACTERS_REGEX,
+              message:
+                "Contains invalid characters. Only letters, numbers, spaces, and basic punctuation (.,?!'\"()-) are allowed.",
+            },
+          ]}
         >
-          <Input />
+          <Input maxLength={255} />
         </Form.Item>
 
         <Collapse accordion>
@@ -307,7 +381,7 @@ const CreateGrammarVocab = () => {
               key={idx}
               header={
                 <div
-                  style={{ display: 'flex', justifyContent: 'space-between' }}
+                  style={{ display: "flex", justifyContent: "space-between" }}
                 >
                   Group {idx + 1}
                   {renderStatus(validateGroup(g))}
@@ -315,9 +389,9 @@ const CreateGrammarVocab = () => {
               }
             >
               <Form.Item
-                label='Instruction Text'
+                label="Instruction Text"
                 required
-                rules={[{ required: true, message: 'Required' }]}
+                rules={[{ required: true, message: "Required" }]}
               >
                 <Input.TextArea
                   value={g.content}
@@ -325,6 +399,8 @@ const CreateGrammarVocab = () => {
                     updateGroup(idx, { content: e.target.value })
                   }
                   rows={2}
+                  maxLength={255}
+                  showCount
                 />
               </Form.Item>
 
@@ -343,30 +419,30 @@ const CreateGrammarVocab = () => {
 
                   return (
                     <Form.Item
-                      name={['part2', idx, '_validation']}
+                      name={["part2", idx, "_validation"]}
                       rules={[
                         {
                           validator: () => {
                             if (!g.content?.trim()) {
                               return Promise.reject(
-                                new Error('Instruction is required')
+                                new Error("Instruction is required"),
                               );
                             }
                             if (left.length < 1) {
                               return Promise.reject(
-                                new Error('Must have at least 1 content')
+                                new Error("Must have at least 1 content"),
                               );
                             }
                             if (right.length < 1) {
                               return Promise.reject(
-                                new Error('Must have at least 1 option')
+                                new Error("Must have at least 1 option"),
                               );
                             }
                             if (mapping.length < 1) {
                               return Promise.reject(
                                 new Error(
-                                  'Must have at least 1 correct matching pair'
-                                )
+                                  "Must have at least 1 correct matching pair",
+                                ),
                               );
                             }
                             return Promise.resolve();
@@ -385,9 +461,9 @@ const CreateGrammarVocab = () => {
         </Collapse>
       </Card>
 
-      <div className='flex justify-end gap-4 mt-6'>
+      <div className="flex justify-end gap-4 mt-6">
         <Button onClick={() => navigate(-1)}>Cancel</Button>
-        <Button type='primary' loading={isPending} onClick={handleSaveAll}>
+        <Button type="primary" loading={isPending} onClick={handleSaveAll}>
           Save
         </Button>
       </div>
